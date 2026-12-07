@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ApiGateway/ApiGateway.csproj" />
+  <Project Path="BuildService/BuildService.csproj" />
+  <Project Path="FileStorageService/FileStorageService.csproj" />
+  <Project Path="VyshBuild.Tests/VyshBuild.Tests.csproj" />
+</Solution>

@@ -1,0 +1,249 @@
+{
+  "info": {
+    "_postman_id": "381aab92-ae47-4bd1-b6c4-56ff33b30e31",
+    "name": "VyshBuild API",
+    "description": "Публичный HTTP-контракт ApiGateway. Основной порядок запуска: Health -> POST submission -> GET report -> GET assignment reports -> GET artifact content -> dashboard. multipart/form-data boundary создаётся Postman автоматически, Content-Type вручную не задаётся. Ошибки: 400 — неверный запрос, 404 — ресурс не найден, 502 — внутренний сервис вернул ошибку или битый JSON, 503 — внутренний сервис недоступен или превысил timeout.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    { "key": "artifactId", "value": "" },
+    { "key": "reportId", "value": "" },
+    { "key": "missingArtifactId", "value": "00000000-0000-0000-0000-000000000001" },
+    { "key": "missingReportId", "value": "00000000-0000-0000-0000-000000000001" }
+  ],
+  "item": [
+    {
+      "name": "1. Service checks",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "text/plain" }],
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] },
+            "description": "Проверяет процесс ApiGateway. Не является агрегированной проверкой внутренних сервисов."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Health returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Health body is readable', () => pm.expect(pm.response.text()).to.include('Healthy'));"
+            ]}
+          }]
+        },
+        {
+          "name": "GET OpenAPI JSON",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/openapi/v1.json", "host": ["{{baseUrl}}"], "path": ["openapi", "v1.json"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('OpenAPI returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('OpenAPI is JSON', () => pm.response.to.be.json);"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "2. Submission flow",
+      "item": [
+        {
+          "name": "POST /api/submissions",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "studentName", "value": "{{studentName}}", "type": "text" },
+                { "key": "assignmentId", "value": "{{assignmentId}}", "type": "text" },
+                { "key": "file", "type": "file", "src": "{{submissionFile}}" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/api/submissions", "host": ["{{baseUrl}}"], "path": ["api", "submissions"] },
+            "description": "Полный Store -> Analyze сценарий. Выберите реальный файл в поле file. Postman сам сформирует multipart/form-data boundary. Успешный запрос сохраняет artifactId и reportId в collection variables."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Submission returns 201', () => pm.response.to.have.status(201));",
+              "pm.test('Submission returns JSON', () => pm.response.to.be.json);",
+              "if (pm.response.code === 201) {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body).to.have.property('artifactId');",
+              "  pm.expect(body).to.have.nested.property('report.id');",
+              "  pm.collectionVariables.set(\"artifactId\", body.artifactId);",
+              "  pm.collectionVariables.set(\"reportId\", body.report.id);",
+              "}"
+            ]}
+          }]
+        },
+        {
+          "name": "POST submission — blank studentName -> 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "studentName", "value": "   ", "type": "text" },
+                { "key": "assignmentId", "value": "{{assignmentId}}", "type": "text" },
+                { "key": "file", "type": "file", "src": "{{submissionFile}}" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/api/submissions", "host": ["{{baseUrl}}"], "path": ["api", "submissions"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Invalid submission returns 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error body is JSON', () => { pm.response.to.be.json; pm.expect(pm.response.json()).to.have.property('error'); });"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "3. Reports",
+      "item": [
+        {
+          "name": "GET report by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/reports/{{reportId}}", "host": ["{{baseUrl}}"], "path": ["api", "reports", "{{reportId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Report id matches', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('reportId')));"
+            ]}
+          }]
+        },
+        {
+          "name": "GET assignment reports",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assignments/{{assignmentId}}/reports", "host": ["{{baseUrl}}"], "path": ["api", "assignments", "{{assignmentId}}", "reports"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Reports return 200', () => pm.response.to.have.status(200));",
+              "pm.test('Reports body is an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]}
+          }]
+        },
+        {
+          "name": "GET missing report -> 404",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/reports/{{missingReportId}}", "host": ["{{baseUrl}}"], "path": ["api", "reports", "{{missingReportId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Missing report returns 404', () => pm.response.to.have.status(404));"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "4. Artifacts",
+      "item": [
+        {
+          "name": "GET artifact content",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/octet-stream" }],
+            "url": { "raw": "{{baseUrl}}/api/artifacts/{{artifactId}}/content", "host": ["{{baseUrl}}"], "path": ["api", "artifacts", "{{artifactId}}", "content"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Artifact content returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Artifact content is not empty', () => pm.expect(pm.response.stream.length).to.be.above(0));"
+            ]}
+          }]
+        },
+        {
+          "name": "GET missing artifact -> 404",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/artifacts/{{missingArtifactId}}/content", "host": ["{{baseUrl}}"], "path": ["api", "artifacts", "{{missingArtifactId}}", "content"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Missing artifact returns 404', () => pm.response.to.have.status(404));"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "5. Teacher dashboard",
+      "item": [
+        {
+          "name": "GET assignment dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "text/html" }],
+            "url": { "raw": "{{baseUrl}}/api/assignments/{{assignmentId}}/dashboard", "host": ["{{baseUrl}}"], "path": ["api", "assignments", "{{assignmentId}}", "dashboard"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Dashboard returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Dashboard is HTML', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "6. Manual outage check",
+      "description": "Остановите FileStorageService или BuildService, установите environment variable outageExpected=true и выполните запрос. Ожидается 503 с JSON error. После проверки восстановите сервис. При outageExpected=false запрос не проверяет статус, чтобы обычный Collection Runner не создавал лишнюю сдачу с ожидаемой ошибкой.",
+      "item": [
+        {
+          "name": "POST submission while dependency is stopped -> 503",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "studentName", "value": "{{studentName}}", "type": "text" },
+                { "key": "assignmentId", "value": "{{assignmentId}}-outage", "type": "text" },
+                { "key": "file", "type": "file", "src": "{{submissionFile}}" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/api/submissions", "host": ["{{baseUrl}}"], "path": ["api", "submissions"] },
+            "description": "Ручная проверка договора 503. Для договора 502 используются автоматические .NET-тесты с битым JSON внутреннего сервиса, так как штатный compose не должен генерировать такой ответ."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "if (pm.environment.get('outageExpected') === 'true') {",
+              "  pm.test('Unavailable dependency returns 503', () => pm.response.to.have.status(503));",
+              "  pm.test('503 has JSON error', () => { pm.response.to.be.json; pm.expect(pm.response.json()).to.have.property('error'); });",
+              "}"
+            ]}
+          }]
+        }
+      ]
+    }
+  ]
+}

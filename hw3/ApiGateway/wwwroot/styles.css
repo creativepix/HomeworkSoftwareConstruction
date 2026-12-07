@@ -1,0 +1,47 @@
+body {
+  font-family: Arial, sans-serif;
+  max-width: 600px;
+  margin: 30px auto;
+  padding: 0 15px;
+  background: #f4f4f4;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 5px;
+  box-sizing: border-box;
+}
+
+button {
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+#reports-form input[type="text"] {
+  width: 200px;
+}
+
+#submission-status {
+  padding: 8px;
+  background: #ddd;
+}
+
+#submission-status.error {
+  background: #f5c6c6;
+  color: darkred;
+}
+
+#result-card {
+  border: 1px solid gray;
+  background: white;
+  padding: 10px 15px;
+  margin-top: 15px;
+}
+
+#result-card.success {
+  border-left: 6px solid green;
+}
+
+#result-card.failure {
+  border-left: 6px solid red;
+}

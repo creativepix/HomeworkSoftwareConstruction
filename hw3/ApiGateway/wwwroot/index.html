@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VyshBuild</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>VyshBuild</h1>
+  <p>Сдача домашних работ и проверка проекта</p>
+
+  <h2>Сдать работу</h2>
+  <form id="submission-form" novalidate>
+    <label>Имя студента:</label><br>
+    <input type="text" name="studentName" required><br><br>
+
+    <label>Задание (например hw3):</label><br>
+    <input type="text" name="assignmentId" required><br><br>
+
+    <label>Файл (исходник или zip):</label><br>
+    <input type="file" id="submission-file" name="file" required
+           accept=".zip,.cs,.java,.kt,.go,.py,.c,.cpp,.asm"><br>
+    <span id="file-label">Файл не выбран</span><br><br>
+
+    <button type="submit" id="submit-button">Отправить на проверку</button>
+  </form>
+
+  <p id="submission-status" aria-live="polite" hidden></p>
+
+  <div id="result-card" hidden>
+    <h3 id="result-status"></h3>
+    <p id="result-details"></p>
+    <p>Artifact ID: <span id="artifact-id"></span></p>
+    <p>Report ID: <span id="report-id"></span></p>
+    <a id="download-link" href="#">Скачать файл</a>
+  </div>
+
+  <hr>
+
+  <h2>Для преподавателя</h2>
+  <form id="reports-form">
+    <label>Задание:</label>
+    <input type="text" name="assignmentId" required>
+    <button type="submit">Показать отчёты</button>
+  </form>
+  <script src="app.js"></script>
+</body>
+</html>
